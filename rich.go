@@ -20,6 +20,7 @@ const (
 
 	maxResourceKind  = 64
 	maxResourceID    = 160
+	maxTeamID        = 64
 	maxResourceLabel = 200
 	maxFactLabel     = 64
 	maxFactValue     = 500
@@ -126,6 +127,14 @@ func (e Envelope) validateOrgFields() error {
 			return err
 		}
 		if err := optionalURL("resource.url", r.URL); err != nil {
+			return err
+		}
+	}
+	if e.TeamID != "" {
+		if e.OrgID == "" {
+			return fmt.Errorf("notify: team_id requires org_id")
+		}
+		if err := text("team_id", e.TeamID, 1, maxTeamID); err != nil {
 			return err
 		}
 	}
