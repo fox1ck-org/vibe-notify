@@ -30,6 +30,9 @@ func TestValidateRejectsBadOrgFields(t *testing.T) {
 		"bad action style":           func(e *Envelope) { e.Actions = []Action{{ID: "ok", Label: "OK", Style: "loud"}} },
 		"action link not absolute":   func(e *Envelope) { e.Actions = []Action{Link("open", "Open", "cards/1")} },
 		"destinations on personal":   func(e *Envelope) { e.DestinationIDs = []string{orgID} },
+		"team without org":           func(e *Envelope) { e.TeamID = "t-1" },
+		"team id too long":           func(e *Envelope) { e.OrgID, e.TeamID = orgID, strings.Repeat("t", 65) },
+		"empty recipients no team":   func(e *Envelope) { e.Recipients = nil; e.OrgID = orgID; e.TeamID = "" },
 		"destination not a uuid": func(e *Envelope) {
 			e.OrgID, e.Visibility, e.DestinationIDs = orgID, VisibilityOrg, []string{"~alerts"}
 		},
@@ -137,4 +140,17 @@ func actions(n int) []Action {
 		out[i] = Callback(string(rune('a'+i)), "x")
 	}
 	return out
+}
+
+func TestValidateAcceptsATeamEventWithoutRecipients(t *testing.T) {
+	e := validEnvelope()
+	e.Recipients = nil // the team's people are the hub's to resolve
+	e.OrgID, e.TeamID = orgID, "6f1c2c3e-team"
+	if err := e.Validate(); err != nil {
+		t.Fatalf("team event: %v", err)
+	}
+	b, err := e.MarshalJSON()
+	if err != nil || !strings.Contains(string(b), `"team_id":"6f1c2c3e-team"`) {
+		t.Fatalf("wire = %s, %v", b, err)
+	}
 }

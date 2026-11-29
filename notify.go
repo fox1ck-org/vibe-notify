@@ -133,6 +133,11 @@ type Envelope struct {
 	// rule's "send to ~channel"), delivered besides the org's own rules, at
 	// most MaxDestinations. Org events only; unknown ids are skipped by the hub.
 	DestinationIDs []string `json:"destination_ids,omitempty"`
+	// TeamID is the team of OrgID that owns the resource (console «Команды»,
+	// capability teams.v1). The hub delivers the event to each person of the
+	// team by their own settings and to the team's chat room (its people and
+	// AI colleagues); org rules may select by it. Empty = as before.
+	TeamID string `json:"team_id,omitempty"`
 }
 
 // MarshalJSON sends a shared-only event's empty recipients as [] rather than
@@ -156,8 +161,8 @@ func (e Envelope) Validate() error {
 		return fmt.Errorf("notify: source is required")
 	case e.EventType == "":
 		return fmt.Errorf("notify: event_type is required")
-	case len(e.Recipients) == 0 && (e.OrgID == "" || e.Visibility != VisibilityOrg):
-		return fmt.Errorf("notify: at least one recipient is required (empty only for an org-visibility event with org_id)")
+	case len(e.Recipients) == 0 && (e.OrgID == "" || (e.Visibility != VisibilityOrg && e.TeamID == "")):
+		return fmt.Errorf("notify: at least one recipient is required (empty only with org_id and visibility org or a team_id)")
 	case e.Title == "":
 		return fmt.Errorf("notify: title is required — it is what a human reads")
 	case utf8.RuneCountInString(e.Title) > 200:

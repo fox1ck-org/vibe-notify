@@ -145,6 +145,11 @@ func Org(orgID string) Matcher {
 	return Match("org_id "+orgID, func(e notify.Envelope) bool { return e.OrgID == orgID })
 }
 
+// Team matches the team that owns the resource (Envelope.TeamID).
+func Team(teamID string) Matcher {
+	return Match("team_id "+teamID, func(e notify.Envelope) bool { return e.TeamID == teamID })
+}
+
 // Visible matches visibility; an empty visibility counts as personal.
 func Visible(v notify.Visibility) Matcher {
 	return Match("visibility "+string(v), func(e notify.Envelope) bool {
