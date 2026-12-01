@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -17,10 +18,14 @@ const (
 	MaxActions = 4
 	// MaxDestinations caps Envelope.DestinationIDs.
 	MaxDestinations = 10
+	// MaxEmailTo caps Envelope.EmailTo.
+	MaxEmailTo = 10
 
 	maxResourceKind  = 64
 	maxResourceID    = 160
 	maxTeamID        = 64
+	maxEmailAddress  = 320
+	maxEmailName     = 120
 	maxResourceLabel = 200
 	maxFactLabel     = 64
 	maxFactValue     = 500
@@ -135,6 +140,20 @@ func (e Envelope) validateOrgFields() error {
 			return fmt.Errorf("notify: team_id requires org_id")
 		}
 		if err := text("team_id", e.TeamID, 1, maxTeamID); err != nil {
+			return err
+		}
+	}
+	if len(e.EmailTo) > MaxEmailTo {
+		return fmt.Errorf("notify: %d email_to, at most %d", len(e.EmailTo), MaxEmailTo)
+	}
+	for i, r := range e.EmailTo {
+		if err := text(fmt.Sprintf("email_to[%d].address", i), r.Address, 3, maxEmailAddress); err != nil {
+			return err
+		}
+		if at := strings.IndexByte(r.Address, '@'); at < 1 || at == len(r.Address)-1 || strings.ContainsAny(r.Address, " \t\r\n") {
+			return fmt.Errorf("notify: email_to[%d].address %q is not an address", i, r.Address)
+		}
+		if err := text(fmt.Sprintf("email_to[%d].name", i), r.Name, 0, maxEmailName); err != nil {
 			return err
 		}
 	}

@@ -138,6 +138,18 @@ type Envelope struct {
 	// team by their own settings and to the team's chat room (its people and
 	// AI colleagues); org rules may select by it. Empty = as before.
 	TeamID string `json:"team_id,omitempty"`
+	// EmailTo are people addressed by email, besides (or instead of)
+	// Recipients, at most MaxEmailTo: each gets one letter, the hub's Почта
+	// template notify.<event_type> (the event needs the email channel in the
+	// catalog). Use it for a person's own address the source knows — a payee,
+	// a newcomer before the first login.
+	EmailTo []EmailRecipient `json:"email_to,omitempty"`
+}
+
+// EmailRecipient is one address of Envelope.EmailTo; Name is shown in To.
+type EmailRecipient struct {
+	Address string `json:"address"`
+	Name    string `json:"name,omitempty"`
 }
 
 // MarshalJSON sends a shared-only event's empty recipients as [] rather than
@@ -161,8 +173,8 @@ func (e Envelope) Validate() error {
 		return fmt.Errorf("notify: source is required")
 	case e.EventType == "":
 		return fmt.Errorf("notify: event_type is required")
-	case len(e.Recipients) == 0 && (e.OrgID == "" || (e.Visibility != VisibilityOrg && e.TeamID == "")):
-		return fmt.Errorf("notify: at least one recipient is required (empty only with org_id and visibility org or a team_id)")
+	case len(e.Recipients) == 0 && len(e.EmailTo) == 0 && (e.OrgID == "" || (e.Visibility != VisibilityOrg && e.TeamID == "")):
+		return fmt.Errorf("notify: at least one recipient is required (empty only with email_to, or org_id and visibility org or a team_id)")
 	case e.Title == "":
 		return fmt.Errorf("notify: title is required — it is what a human reads")
 	case utf8.RuneCountInString(e.Title) > 200:

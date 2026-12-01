@@ -218,3 +218,39 @@ func TestAPermanentRefusalIsNotAnOutage(t *testing.T) {
 		t.Error("no error is not a permanent refusal")
 	}
 }
+
+func TestEmailToAddressesAPersonByLetter(t *testing.T) {
+	e := validEnvelope()
+	e.Recipients = nil
+	e.EmailTo = []EmailRecipient{{Address: "anna@example.com", Name: "Анна Коваль"}}
+	if err := e.Validate(); err != nil {
+		t.Fatalf("email-only envelope rejected: %v", err)
+	}
+	b, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	_ = json.Unmarshal(b, &got)
+	to, _ := got["email_to"].([]any)
+	if len(to) != 1 || to[0].(map[string]any)["address"] != "anna@example.com" {
+		t.Fatalf("email_to on the wire = %v", got["email_to"])
+	}
+	for name, bad := range map[string][]EmailRecipient{
+		"no at":     {{Address: "anna.example.com"}},
+		"empty":     {{Address: ""}},
+		"spaces":    {{Address: "an na@example.com"}},
+		"trailing@": {{Address: "anna@"}},
+		"too many":  make([]EmailRecipient, MaxEmailTo+1),
+		"long name": {{Address: "a@b.c", Name: strings.Repeat("x", 121)}},
+	} {
+		e := validEnvelope()
+		e.EmailTo = bad
+		if err := e.Validate(); err == nil {
+			t.Errorf("%s: expected a refusal", name)
+		}
+	}
+	if b, _ := json.Marshal(validEnvelope()); strings.Contains(string(b), "email_to") {
+		t.Errorf("an envelope without letters sends email_to: %s", b)
+	}
+}

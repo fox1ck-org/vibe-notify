@@ -28,6 +28,7 @@ threading — belongs to the hub.
    env.Facts = []notify.Fact{notify.F("Balance", "$12.40")}         // ≤ 10
    env.DestinationIDs = rule.DestinationIDs                          // optional: org destinations the source itself picked (≤ 10)
    env.TeamID = resource.TeamID                                       // optional: the team that owns the resource (console «Команды», teams.v1) — its people + its chat room
+   env.EmailTo = []notify.EmailRecipient{{Address: payee.Email}}     // optional: a letter to the person's own address (≤ 10; the event needs `email` in the catalog)
    env.Actions = []notify.Action{                                     // ≤ 4
        notify.Link("open", "Open", env.Deeplink).Primary(),
        notify.Callback("unfreeze", "Unfreeze"),                       // hub calls the product back
@@ -44,7 +45,7 @@ threading — belongs to the hub.
 
 `Validate` mirrors the hub's Zod schema (`vibe-platform`
 `packages/notifications/src/types/event.ts`), limits included: `recipients` may be
-empty only with `org_id` set and `visibility = "org"` or a `team_id` (≤ 64, needs `org_id`); resource kind ≤ 64 / id ≤ 160 /
+empty only with `email_to` (address ≤ 320, name ≤ 120), or with `org_id` set and `visibility = "org"` or a `team_id` (≤ 64, needs `org_id`); resource kind ≤ 64 / id ≤ 160 /
 label ≤ 200; fact label ≤ 64 / value ≤ 500; action id ≤ 64 / label ≤ 40, unique ids,
 style `primary|danger|default`; URLs absolute. Change both sides in lockstep.
 
