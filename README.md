@@ -35,6 +35,17 @@ threading — belongs to the hub.
    }
    notifier.EmitAsync(ctx, env) // or outbox.Enqueue when a person is waiting — see below
    ```
+   A message that reads like a messenger bot (a 3-D Secure code): an `Icon` on the
+   event and on its facts makes the hub lay it out as lines, and the one `Copyable`
+   fact is shown alone as code with a «📋 Скопировать …» button (Telegram) and leads
+   the web-push title:
+   ```go
+   env.Icon = "🔐"
+   env.Facts = []notify.Fact{
+       notify.F("Карта", "Serafima •••• 2185").WithIcon("💳"),
+       notify.F("Код", "777012").WithIcon("🔑").Copyable(),
+   }
+   ```
 5. **Test it** against the fake hub:
    ```go
    hub := notifytest.New(t)
@@ -46,7 +57,8 @@ threading — belongs to the hub.
 `Validate` mirrors the hub's Zod schema (`vibe-platform`
 `packages/notifications/src/types/event.ts`), limits included: `recipients` may be
 empty only with `email_to` (address ≤ 320, name ≤ 120), or with `org_id` set and `visibility = "org"` or a `team_id` (≤ 64, needs `org_id`); resource kind ≤ 64 / id ≤ 160 /
-label ≤ 200; fact label ≤ 64 / value ≤ 500; action id ≤ 64 / label ≤ 40, unique ids,
+label ≤ 200; fact label ≤ 64 / value ≤ 500; icons (event, fact) ≤ 8 runes, at most one
+copy fact; action id ≤ 64 / label ≤ 40, unique ids,
 style `primary|danger|default`; URLs absolute. Change both sides in lockstep.
 
 ## Why this is its own module

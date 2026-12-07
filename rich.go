@@ -29,9 +29,12 @@ const (
 	maxResourceLabel = 200
 	maxFactLabel     = 64
 	maxFactValue     = 500
-	maxActionID      = 64
-	maxActionLabel   = 40
-	maxURL           = 2048
+	// maxIcon in runes: the hub counts UTF-16 units (≤ 16), an emoji with
+	// modifiers is at most 8 runes of that.
+	maxIcon        = 8
+	maxActionID    = 64
+	maxActionLabel = 40
+	maxURL         = 2048
 )
 
 // Resource is what an event is about — an order, a card, a campaign. The hub
@@ -47,7 +50,20 @@ type Resource struct {
 type Fact struct {
 	Label string `json:"label"`
 	Value string `json:"value"`
+	// Icon is one emoji before the line («💳 Карта: …»); a fact with an icon
+	// lays the whole event out as lines (Envelope.Icon).
+	Icon string `json:"icon,omitempty"`
+	// Copy marks the one value a person takes out of the message — a code:
+	// shown alone as code, with a «📋 Скопировать …» button where the channel
+	// has one (Telegram copy_text) and in the web-push title. At most one.
+	Copy bool `json:"copy,omitempty"`
 }
+
+// WithIcon returns the fact with an emoji before it.
+func (f Fact) WithIcon(icon string) Fact { f.Icon = icon; return f }
+
+// Copyable returns the fact marked as the value to copy.
+func (f Fact) Copyable() Fact { f.Copy = true; return f }
 
 // ActionStyle is presentation only.
 type ActionStyle string
@@ -171,9 +187,21 @@ func (e Envelope) validateOrgFields() error {
 	if len(e.Facts) > MaxFacts {
 		return fmt.Errorf("notify: %d facts, at most %d", len(e.Facts), MaxFacts)
 	}
+	if err := text("icon", e.Icon, 0, maxIcon); err != nil {
+		return err
+	}
+	copies := 0
 	for i, f := range e.Facts {
 		if err := text(fmt.Sprintf("facts[%d].label", i), f.Label, 1, maxFactLabel); err != nil {
 			return err
+		}
+		if err := text(fmt.Sprintf("facts[%d].icon", i), f.Icon, 0, maxIcon); err != nil {
+			return err
+		}
+		if f.Copy {
+			if copies++; copies > 1 {
+				return fmt.Errorf("notify: facts[%d] is a second copy fact, at most one", i)
+			}
 		}
 		if err := text(fmt.Sprintf("facts[%d].value", i), f.Value, 0, maxFactValue); err != nil {
 			return err
