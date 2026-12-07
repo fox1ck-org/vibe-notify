@@ -23,6 +23,9 @@ func TestValidateRejectsBadOrgFields(t *testing.T) {
 		"resource relative url":      func(e *Envelope) { e.Resource = Res("card", "1", "", "/cards/1") },
 		"eleven facts":               func(e *Envelope) { e.Facts = make([]Fact, 11); fill(e.Facts) },
 		"fact without label":         func(e *Envelope) { e.Facts = []Fact{F("", "x")} },
+		"two copy facts":             func(e *Envelope) { e.Facts = []Fact{F("Код", "1").Copyable(), F("Ещё", "2").Copyable()} },
+		"fact icon too long":         func(e *Envelope) { e.Facts = []Fact{F("Карта", "x").WithIcon(strings.Repeat("💳", 9))} },
+		"event icon too long":        func(e *Envelope) { e.Icon = strings.Repeat("🔐", 9) },
 		"five actions":               func(e *Envelope) { e.Actions = actions(5) },
 		"action without label":       func(e *Envelope) { e.Actions = []Action{Callback("ok", "")} },
 		"action label too long":      func(e *Envelope) { e.Actions = []Action{Callback("ok", strings.Repeat("я", 41))} },
@@ -152,5 +155,22 @@ func TestValidateAcceptsATeamEventWithoutRecipients(t *testing.T) {
 	b, err := e.MarshalJSON()
 	if err != nil || !strings.Contains(string(b), `"team_id":"6f1c2c3e-team"`) {
 		t.Fatalf("wire = %s, %v", b, err)
+	}
+}
+
+// A messenger-like event: an icon, facts with icons, one value to copy —
+// and the JSON the hub's schema reads (icon, copy).
+func TestLinesEventValidatesAndSerialises(t *testing.T) {
+	e := validEnvelope()
+	e.Icon = "🔐"
+	e.Facts = []Fact{F("Карта", "Serafima •••• 2185").WithIcon("💳"), F("Код", "777012").WithIcon("🔑").Copyable()}
+	if err := e.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(e)
+	for _, want := range []string{`"icon":"🔐"`, `{"label":"Карта","value":"Serafima •••• 2185","icon":"💳"}`, `{"label":"Код","value":"777012","icon":"🔑","copy":true}`} {
+		if !strings.Contains(string(b), want) {
+			t.Fatalf("missing %s in %s", want, b)
+		}
 	}
 }

@@ -115,6 +115,11 @@ type Envelope struct {
 	CollapseKey string     `json:"collapse_key,omitempty"`
 	Tone        Tone       `json:"tone,omitempty"`
 	SoundClass  SoundClass `json:"sound_class,omitempty"`
+	// Icon is one emoji that stands before the title where a channel draws a
+	// marker (Telegram, Mattermost), in place of the priority's 🚨/⚠️. With a
+	// fact that has an icon the hub lays the event out as lines, as a
+	// messenger bot does: «💳 Карта: …», the copy fact alone as code.
+	Icon string `json:"icon,omitempty"`
 
 	// OrgID is the tenant (console org id). Required when Visibility is org.
 	OrgID string `json:"org_id,omitempty"`
