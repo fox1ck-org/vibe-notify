@@ -47,9 +47,13 @@ func Enqueue(ctx context.Context, tx Tx, table string, env notify.Envelope) erro
 	if err != nil {
 		return fmt.Errorf("outbox: marshal: %w", err)
 	}
+	// Bound as text and cast in SQL, never as []byte: a pgx pool in exec or
+	// simple-protocol mode (what PgBouncer transaction pooling needs) encodes
+	// []byte as a bytea literal (`\x7b…`), which jsonb refuses — every
+	// enqueue then fails while the caller's own write rolls back with it.
 	_, err = tx.ExecContext(ctx,
-		fmt.Sprintf(`INSERT INTO %s (envelope, status, next_attempt_at) VALUES ($1, 'PENDING', now())`, table),
-		payload)
+		fmt.Sprintf(`INSERT INTO %s (envelope, status, next_attempt_at) VALUES ($1::jsonb, 'PENDING', now())`, table),
+		string(payload))
 	if err != nil {
 		return fmt.Errorf("outbox: insert: %w", err)
 	}
