@@ -222,7 +222,7 @@ func TestAPermanentRefusalIsNotAnOutage(t *testing.T) {
 func TestEmailToAddressesAPersonByLetter(t *testing.T) {
 	e := validEnvelope()
 	e.Recipients = nil
-	e.EmailTo = []EmailRecipient{{Address: "anna@example.com", Name: "Анна Коваль"}}
+	e.EmailTo = []EmailRecipient{{Address: "anna@example.com", Name: "Анна Кизиль"}}
 	if err := e.Validate(); err != nil {
 		t.Fatalf("email-only envelope rejected: %v", err)
 	}
