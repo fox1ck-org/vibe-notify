@@ -111,6 +111,23 @@ hand-write them: the vocabulary already drifted into three disagreeing copies
 once, and the generated file plus a CI drift check is what stops it happening
 again.
 
+## One message instead of many (packets)
+
+The hub, not the emitter, decides when a chat says an event: a type the
+catalog marks `merge: <group>` waits a few minutes and leaves together with
+its neighbours as one message with a list; `digest: morning` puts an `info`
+event into the person's morning digest (10:00 on their clock). The feed has
+every event at once, and `urgent` is never held. So an emitter:
+
+- sends ONE envelope per person for an event that covers several things (the
+  list goes in the payload and the text), never one per item;
+- sends each event the moment it happens — no timers, no own batching;
+- sets `Envelope.Hold` only to differ from the catalog for one event:
+  `HoldNone` (say it now), `HoldWindow` (merge it), `HoldMorning` (digest it).
+
+A step that must be a new message each time (a reminder round) carries its
+round in the `CollapseKey`; the same key replaces the earlier message.
+
 ## Testing
 
 ```

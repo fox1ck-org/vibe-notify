@@ -56,6 +56,7 @@ func TestValidateRejectsWhatTheHubWould(t *testing.T) {
 		"long body":      func(e *Envelope) { e.Body = strings.Repeat("x", 2001) },
 		"bad priority":   func(e *Envelope) { e.Priority = "critical" },
 		"empty priority": func(e *Envelope) { e.Priority = "" },
+		"bad hold":       func(e *Envelope) { e.Hold = "evening" },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -252,5 +253,29 @@ func TestEmailToAddressesAPersonByLetter(t *testing.T) {
 	}
 	if b, _ := json.Marshal(validEnvelope()); strings.Contains(string(b), "email_to") {
 		t.Errorf("an envelope without letters sends email_to: %s", b)
+	}
+}
+
+func TestHoldIsOmittedUnlessAsked(t *testing.T) {
+	e := validEnvelope()
+	raw, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), `"hold"`) {
+		t.Fatalf("an envelope that asks nothing must not carry hold: %s", raw)
+	}
+	for _, h := range []Hold{HoldNone, HoldWindow, HoldMorning} {
+		e.Hold = h
+		if err := e.Validate(); err != nil {
+			t.Fatalf("hold %q rejected: %v", h, err)
+		}
+		raw, err := json.Marshal(e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(raw), `"hold":"`+string(h)+`"`) {
+			t.Fatalf("hold %q not on the wire: %s", h, raw)
+		}
 	}
 }
