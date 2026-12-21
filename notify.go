@@ -77,6 +77,23 @@ const (
 	ChannelWebhook    Channel = "webhook"
 )
 
+// Hold asks the hub when a chat may say the event (vibe-platform
+// catalog/README «Packets»). Empty = the catalog's rule for the type (`merge` /
+// `digest`), which is what an emitter normally wants; set it only to differ
+// for one event. The feed always has the event at once, and an urgent event
+// is never held — whatever is asked.
+type Hold string
+
+const (
+	// HoldNone says it now, even for a type the catalog merges or digests.
+	HoldNone Hold = "none"
+	// HoldWindow merges it with the person's other held events of the type's
+	// group (the hub's 10-minute window when the type has none) into one message.
+	HoldWindow Hold = "window"
+	// HoldMorning puts it into the person's morning digest (10:00 on their clock).
+	HoldMorning Hold = "morning"
+)
+
 // Visibility gates shared delivery. A personal event reaches only its
 // recipients' own channels; only an org event may reach an org's shared
 // destinations (a team Telegram chat, a Mattermost channel, a webhook).
@@ -112,9 +129,11 @@ type Envelope struct {
 	// CollapseKey makes a newer event supersede older unread ones sharing it,
 	// which is what stops a twelve-step order badging as twelve. It also
 	// becomes the Web Push tag, so the OS replaces rather than stacks.
-	CollapseKey string     `json:"collapse_key,omitempty"`
-	Tone        Tone       `json:"tone,omitempty"`
-	SoundClass  SoundClass `json:"sound_class,omitempty"`
+	CollapseKey string `json:"collapse_key,omitempty"`
+	// Hold overrides the catalog's packet rule for this one event — see Hold.
+	Hold       Hold       `json:"hold,omitempty"`
+	Tone       Tone       `json:"tone,omitempty"`
+	SoundClass SoundClass `json:"sound_class,omitempty"`
 	// Icon is one emoji that stands before the title where a channel draws a
 	// marker (Telegram, Mattermost), in place of the priority's 🚨/⚠️. With a
 	// fact that has an icon the hub lays the event out as lines, as a
@@ -193,6 +212,11 @@ func (e Envelope) Validate() error {
 	case PriorityInfo, PriorityWarning, PriorityError, PriorityUrgent:
 	default:
 		return fmt.Errorf("notify: invalid priority %q", e.Priority)
+	}
+	switch e.Hold {
+	case "", HoldNone, HoldWindow, HoldMorning:
+	default:
+		return fmt.Errorf("notify: invalid hold %q (none, window or morning)", e.Hold)
 	}
 	return e.validateOrgFields()
 }
